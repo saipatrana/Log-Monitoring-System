@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Log Monitor | Interactive Visualization</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="matrix-bg" id="matrixBg"></div>
+    
+    <header class="main-header">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <div class="logo-text">
+                <h1>DSA Log Monitor</h1>
+                <span>Data Structures in Action</span>
+            </div>
+        </div>
+        <div class="connection-status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Connecting...</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Control Panel -->
+        <section class="control-panel">
+            <h2>Control Center</h2>
+            <div class="controls">
+                <button class="btn btn-primary" onclick="generateLogs()">
+                    <span class="btn-icon">🎲</span>
+                    Generate Random Logs
+                </button>
+                <button class="btn btn-success" onclick="processQueue()">
+                    <span class="btn-icon">⚡</span>
+                    Process Queue
+                </button>
+                <button class="btn btn-warning" onclick="undoError()">
+                    <span class="btn-icon">↩️</span>
+                    Undo Error
+                </button>
+                <button class="btn btn-danger" onclick="clearAll()">
+                    <span class="btn-icon">🗑️</span>
+                    Clear All
+                </button>
+            </div>
+            
+            <div class="add-log-form">
+                <h3>Add Custom Log</h3>
+                <div class="form-row">
+                    <select id="logLevel" class="form-input">
+                        <option value="INFO">INFO</option>
+                        <option value="WARNING">WARNING</option>
+                        <option value="ERROR">ERROR</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                    </select>
+                    <input type="text" id="logMessage" class="form-input" placeholder="Enter log message...">
+                    <button class="btn btn-primary" onclick="addCustomLog()">Add Log</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DSA Visualization Grid -->
+        <section class="dsa-grid">
+            <!-- Queue (FIFO) -->
+            <div class="dsa-card queue-card">
+                <div class="card-header">
+                    <div class="card-icon">📥</div>
+                    <div class="card-title">
+                        <h3>Queue</h3>
+                        <span class="complexity">FIFO - O(1)</span>
+                    </div>
+                    <div class="card-badge" id="queueSize">0</div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Real-time log stream processing. First-In-First-Out order.</p>
+                    <div class="visualization queue-viz" id="queueViz">
+                        <div class="empty-state">Queue is empty</div>
+                    </div>
+                    <div class="flow-indicator">
+                        <span>Enqueue →</span>
+                        <div class="flow-arrow"></div>
+                        <span>→ Dequeue</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stack (LIFO) -->
+            <div class="dsa-card stack-card">
+                <div class="card-header">
+                    <div class="card-icon">📚</div>
+                    <div class="card-title">
+                        <h3>Stack</h3>
+                        <span class="complexity">LIFO - O(1)</span>
+                    </div>
+                    <div class="card-badge" id="stackSize">0</div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Undo/Recent error tracking. Last-In-First-Out order.</p>
+                    <div class="visualization stack-viz" id="stackViz">
+                        <div class="empty-state">Stack is empty</div>
+                    </div>
+                    <div class="flow-indicator vertical">
+                        <span>Push ↑</span>
+                        <div class="flow-arrow vertical"></div>
+                        <span>Pop ↓</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hash Map -->
+            <div class="dsa-card hashmap-card">
+                <div class="card-header">
+                    <div class="card-icon">🗺️</div>
+                    <div class="card-title">
+                        <h3>Hash Map</h3>
+                        <span class="complexity">O(1) Average</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Log level counting with constant-time lookups.</p>
+                    <div class="hashmap-viz" id="hashmapViz">
+                        <div class="hash-bucket" data-level="INFO">
+                            <span class="bucket-key">INFO</span>
+                            <div class="bucket-bar">
+                                <div class="bucket-fill" id="infoBar"></div>
+                            </div>
+                            <span class="bucket-count" id="infoCount">0</span>
+                        </div>
+                        <div class="hash-bucket" data-level="WARNING">
+                            <span class="bucket-key">WARNING</span>
+                            <div class="bucket-bar">
+                                <div class="bucket-fill warning" id="warningBar"></div>
+                            </div>
+                            <span class="bucket-count" id="warningCount">0</span>
+                        </div>
+                        <div class="hash-bucket" data-level="ERROR">
+                            <span class="bucket-key">ERROR</span>
+                            <div class="bucket-bar">
+                                <div class="bucket-fill error" id="errorBar"></div>
+                            </div>
+                            <span class="bucket-count" id="errorCount">0</span>
+                        </div>
+                        <div class="hash-bucket" data-level="CRITICAL">
+                            <span class="bucket-key">CRITICAL</span>
+                            <div class="bucket-bar">
+                                <div class="bucket-fill critical" id="criticalBar"></div>
+                            </div>
+                            <span class="bucket-count" id="criticalCount">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Priority Queue -->
+            <div class="dsa-card pq-card">
+                <div class="card-header">
+                    <div class="card-icon">⚠️</div>
+                    <div class="card-title">
+                        <h3>Priority Queue</h3>
+                        <span class="complexity">O(log n)</span>
+                    </div>
+                    <div class="card-badge" id="pqSize">0</div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Critical error prioritization. Highest priority first.</p>
+                    <div class="visualization pq-viz" id="pqViz">
+                        <div class="empty-state">No critical logs</div>
+                    </div>
+                    <div class="priority-legend">
+                        <span class="priority-high">High Priority</span>
+                        <span>→</span>
+                        <span class="priority-low">Low Priority</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vector -->
+            <div class="dsa-card vector-card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <div class="card-title">
+                        <h3>Vector</h3>
+                        <span class="complexity">O(1) Amortized</span>
+                    </div>
+                    <div class="card-badge" id="vectorSize">0</div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Dynamic array storing all logs with binary search support.</p>
+                    <div class="visualization vector-viz" id="vectorViz">
+                        <div class="empty-state">No logs stored</div>
+                    </div>
+                    <div class="vector-info">
+                        <span>Capacity grows dynamically</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Binary Search -->
+            <div class="dsa-card search-card">
+                <div class="card-header">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">
+                        <h3>Binary Search</h3>
+                        <span class="complexity">O(log n)</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="card-description">Search logs by timestamp using binary search algorithm.</p>
+                    <div class="search-controls">
+                        <select id="searchLevel" class="form-input">
+                            <option value="">All Levels</option>
+                            <option value="INFO">INFO</option>
+                            <option value="WARNING">WARNING</option>
+                            <option value="ERROR">ERROR</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="searchLogs()">Search</button>
+                    </div>
+                    <div class="search-results" id="searchResults">
+                        <div class="empty-state">Use search to filter logs</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Log Stream -->
+        <section class="log-stream">
+            <h2>Live Log Stream</h2>
+            <div class="log-container" id="logContainer">
+                <div class="log-entry info">
+                    <span class="log-time">System</span>
+                    <span class="log-level">INFO</span>
+                    <span class="log-message">Welcome to DSA Log Monitor. Generate logs to see data structures in action!</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <p>Built with ❤️ using Queue, Stack, Hash Map, Priority Queue, Vector & Binary Search</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
